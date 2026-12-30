@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yatra Saathi — Multi-Agent Travel Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+          </svg>
+        </span>
+        <span class="brand-name">Yatra Saathi</span>
+      </div>
+
+      <div class="nav-actions">
+        <span class="status-pill">
+          <span class="status-dot"></span>
+          Ready
+        </span>
+        <button type="button" class="ghost-btn" onclick="resetSession()">
+          New Trip
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <h1>Where are we headed <em>next</em>?</h1>
+      <p>
+        Describe your trip and Yatra Saathi coordinates flight, hotel, weather, and budget specialists—then pauses for your review before finalizing.
+      </p>
+    </header>
+
+    <section class="card composer-card">
+      <div class="composer-top">
+        <label class="field-label" for="userInput">Trip Brief</label>
+        <span class="shortcut-hint">Ctrl / ⌘ + Enter to submit</span>
+      </div>
+
+      <textarea
+        id="userInput"
+        rows="4"
+        placeholder="e.g. Plan a 7-day Tokyo trip from Ahmedabad including flights, boutique hotels, and sightseeing."
+      ></textarea>
+
+      <div class="composer-footer">
+        <div class="presets">
+          <button type="button" class="preset-pill" onclick="setPrompt('Plan a 7-day Tokyo trip from Ahmedabad including flights, hotels, and sightseeing.')">
+            Tokyo · 7 days
+          </button>
+          <button type="button" class="preset-pill" onclick="setPrompt('Plan a 5-day Paris trip from Ahmedabad with flights, hotels, and sightseeing.')">
+            Paris · 5 days
+          </button>
+          <button type="button" class="preset-pill" onclick="setPrompt('Plan a 4-day Bali trip from Ahmedabad with budget hotels and sightseeing.')">
+            Bali · 4 days
+          </button>
+          <button type="button" class="preset-pill" onclick="setPrompt('Compare flight options and airfare from Ahmedabad to Dubai.')">
+            Ahmedabad → Dubai Flights
+          </button>
+        </div>
+
+        <button id="sendBtn" class="primary-btn" onclick="sendMessage()">
+          <span id="btnText">Plan My Trip</span>
+          <span id="btnLoader" class="loader hidden"></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="loadingBanner" class="loading-banner hidden">
+      <span class="loader loader-dark"></span>
+      <span id="loadingText">Coordinating specialist agents and gathering live travel data…</span>
+    </section>
+
+    <section id="errorBox" class="alert hidden" role="alert"></section>
+
+    <section id="workflowSection" class="card workflow-card hidden">
+      <div class="section-head">
+        <div>
+          <span class="kicker">Supervisor</span>
+          <h2>Execution Plan</h2>
+        </div>
+        <span id="guardrailBadge" class="pill">Guardrail passed</span>
+      </div>
+      <p id="supervisorReasoning" class="muted"></p>
+      <div id="agentChips" class="chips"></div>
+    </section>
+
+    <section id="approvalSection" class="card approval-card hidden">
+      <div class="section-head">
+        <div>
+          <span class="kicker kicker-amber">Human-in-the-Loop</span>
+          <h2>Review Your Draft</h2>
+        </div>
+      </div>
+      <p id="approvalRequest" class="muted">
+        Approve this draft to generate the polished final plan, or request revisions below.
+      </p>
+
+      <textarea
+        id="approvalFeedback"
+        rows="3"
+        placeholder="Optional revision notes — e.g. switch to a quieter neighborhood, lower hotel budget, or add a free afternoon..."
+      ></textarea>
+
+      <div class="actions">
+        <button id="approveBtn" class="primary-btn" onclick="submitApproval(true)">
+          Approve &amp; Finalize
+        </button>
+        <button id="reviseBtn" class="secondary-btn" onclick="submitApproval(false)">
+          Revise with Feedback
+        </button>
+      </div>
+    </section>
+
+    <section id="resultSection" class="card result-card hidden">
+      <div class="section-head result-head">
+        <div>
+          <span id="resultEyebrow" class="kicker">Itinerary</span>
+          <h2 id="resultTitle">Draft Travel Plan</h2>
+          <p id="threadInfo" class="thread-id">Thread: -</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary-btn" onclick="copyResult()">Copy</button>
+          <button type="button" class="secondary-btn" onclick="downloadPDF()">Download PDF</button>
+        </div>
+      </div>
+
+      <div id="pdfContent" class="pdf-content">
+        <div id="resultBox" class="markdown"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Yatra Saathi · Powered by LangGraph, Groq, MCP &amp; PostgreSQL
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="/static/script.js?v=2"></script>
+</body>
+</html>
