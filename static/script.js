@@ -293,13 +293,23 @@ function downloadPDF() {
     });
 }
 
-document.addEventListener("keydown", function (event) {
-  if ((event.ctrlKey || event.metaKey) && (event.key === "Enter" || event.code === "Enter")) {
-    event.preventDefault();
-    if (waitingForApproval && document.activeElement?.id === "approvalFeedback") {
-      submitApproval(true);
-    } else {
-      sendMessage();
-    }
+function handleSubmitShortcut(event) {
+  const isModifier = event.metaKey || event.ctrlKey;
+  const isEnter =
+    event.key === "Enter" || event.code === "Enter" || event.keyCode === 13;
+
+  if (!isModifier || !isEnter) {
+    return;
   }
-});
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (waitingForApproval && document.activeElement?.id === "approvalFeedback") {
+    submitApproval(true);
+  } else {
+    sendMessage();
+  }
+}
+
+window.addEventListener("keydown", handleSubmitShortcut, true);
